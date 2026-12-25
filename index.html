@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Simple Task App</title>
+  <style>
+    body { font-family: sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; background: #f5f5f5; }
+    .card { background: white; padding: 24px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1); }
+    form { display: flex; gap: 8px; margin-bottom: 16px; }
+    input { flex: 1; padding: 8px; font-size: 15px; }
+    button { padding: 8px 14px; cursor: pointer; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
+    .del { color: #c00; background: none; border: 1px solid #eee; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Task Manager</h2>
+
+    <!-- Form to add a new task -->
+    <form id="form">
+      <input id="input" placeholder="Write a task..." required />
+      <button type="submit">Add</button>
+    </form>
+
+    <!-- Tasks fetched from the backend appear here -->
+    <ul id="list"></ul>
+  </div>
+
+  <script>
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+    const list = document.getElementById('list');
+
+    // 1. READ: Ask backend for all tasks and render them
+    async function loadTasks() {
+      const res = await fetch('/tasks');
+      const tasks = await res.json();
+
+      list.innerHTML = '';
+      for (const task of tasks) {
+        const li = document.createElement('li');
+
+        const span = document.createElement('span');
+        span.textContent = `#${task.id} ${task.text}`;
+
+        const btn = document.createElement('button');
+        btn.className = 'del';
+        btn.textContent = 'Delete';
+        btn.onclick = () => deleteTask(task.id);
+
+        li.append(span, btn);
+        list.appendChild(li);
+      }
+    }
+
+    // 2. CREATE: Send new task text to backend
+    form.onsubmit = async (e) => {
+      e.preventDefault(); // Stop the browser from reloading the page
+      const res = await fetch('/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: input.value })
+      });
+      if (res.ok) {
+        input.value = '';
+        loadTasks();
+      }
+    };
+
+    // 3. DELETE: Tell backend to remove a task by ID
+    async function deleteTask(id) {
+      const res = await fetch(`/tasks/${id}`, { method: 'DELETE' });
+      if (res.ok) loadTasks();
+    }
+
+    // Run immediately when the page opens
+    loadTasks();
+  </script>
+</body>
+</html>
